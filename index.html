@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Архитектура ИС — Тренажёр билетов (140 вопросов)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" id="brandHome" role="button" tabindex="0">
+        <span class="brand-badge">АИС</span>
+        <div class="brand-text">
+          <div class="brand-title">Архитектура ИС · Билеты</div>
+          <div class="brand-sub">140 проверенных ответов · 7 лекций + 6 лаб</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Разделы">
+        <button class="nav-tab active" data-view="decks">Билеты</button>
+        <button class="nav-tab" data-view="study">Учить <span class="nav-pill" id="navDueBadge">140</span></button>
+        <button class="nav-tab" data-view="quiz">Экзамен 40/140</button>
+        <button class="nav-tab" data-view="browse">Шпаргалка</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="icon-btn" id="themeToggle" title="Переключить тему" aria-label="Переключить тему">
+          <span id="themeIcon">☀️</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== VIEW 1: DECKS DASHBOARD ==================== -->
+    <section id="view-decks" class="view active">
+      <div class="hero-card">
+        <div class="hero-left">
+          <div class="hero-kicker">Подготовка к тесту · Как в билетах ГАИ</div>
+          <h1>140 вопросов: «Выучил» или «Не выучил»</h1>
+          <p class="hero-desc">
+            Никаких сложных таймеров: знаешь ответ — жми «Выучил», ошибся — вопрос уйдёт в конец круга и в блок «Ошибки», пока не добьёшь все 140. Все ответы сверены с 7 лекциями и 6 методичками ЛР (включая <strong>№111 = realm-export.json</strong> и <strong>№37 = RFC 7807</strong>).
+          </p>
+          <div class="hero-actions">
+            <button class="btn btn-primary btn-lg" id="btnStudyAll">Учить оставшиеся</button>
+            <button class="btn btn-secondary btn-lg" id="btnQuickExam">Экзамен (40 из 140)</button>
+          </div>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-ring-wrap">
+            <svg class="stat-ring" viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="ring-bg" cx="60" cy="60" r="50" />
+              <circle class="ring-fill" id="masteryRing" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16" />
+            </svg>
+            <div class="stat-ring-label">
+              <span class="ring-pct" id="masteryPct">0%</span>
+              <span class="ring-sub">выучено</span>
+            </div>
+          </div>
+          <div class="mini-stats">
+            <div class="mini-stat">
+              <span class="mini-val c-cyan" id="statNew">140</span>
+              <span class="mini-lbl">Осталось</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-val c-rose" id="statLearning">0</span>
+              <span class="mini-lbl">Ошибки</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-val c-emerald" id="statMastered">0</span>
+              <span class="mini-lbl">Выучено</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-val c-teal" id="statToday">0</span>
+              <span class="mini-lbl">Сегодня</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2>Специальные колоды</h2>
+        <span class="muted">Быстрая проработка слабых мест перед тестом</span>
+      </div>
+      <div class="special-decks" id="specialDecksGrid"></div>
+
+      <div class="section-head">
+        <h2>7 билетов по лекциям (по 20 вопросов)</h2>
+        <span class="muted">Нажми на билет, чтобы учить именно его</span>
+      </div>
+      <div class="decks-grid" id="lectureDecksGrid"></div>
+
+      <div class="footer-tools">
+        <button class="btn btn-ghost btn-sm" id="btnExportProgress">Экспорт прогресса (JSON)</button>
+        <label class="btn btn-ghost btn-sm file-label">
+          Импорт прогресса
+          <input type="file" id="inputImportProgress" accept=".json" hidden />
+        </label>
+        <button class="btn btn-ghost btn-sm btn-danger-text" id="btnResetProgress">Сбросить весь прогресс</button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: ANKI STUDY ==================== -->
+    <section id="view-study" class="view">
+      <div class="study-header">
+        <div class="study-deck-info">
+          <button class="btn btn-ghost btn-sm" id="btnBackDecks">← К билетам</button>
+          <div>
+            <div class="study-deck-title" id="studyDeckTitle">Все 140 вопросов</div>
+            <div class="study-deck-meta" id="studyDeckMeta">Только невыученные вопросы</div>
+          </div>
+        </div>
+        <div class="study-controls">
+          <label class="toggle-chip" title="Включить в прогон даже уже выученные вопросы этого блока">
+            <input type="checkbox" id="chkIncludeLearned" />
+            <span>Все подряд</span>
+          </label>
+          <label class="toggle-chip" title="Показать карточки в случайном порядке">
+            <input type="checkbox" id="chkShuffle" />
+            <span>Вперемешку</span>
+          </label>
+          <button class="btn btn-ghost btn-sm" id="btnUndoRating" disabled title="Отменить последнюю оценку (U)">↶ Отменить</button>
+        </div>
+      </div>
+
+      <div class="study-queue-bar">
+        <div class="queue-counts">
+          <span class="q-badge q-new" title="Ещё не пройдены">Новые: <strong id="qNew">0</strong></span>
+          <span class="q-badge q-learn" title="Были ошибки — ждут в конце круга">На повтор (ошибки): <strong id="qLearn">0</strong></span>
+          <span class="q-badge q-due" title="Всего осталось в текущем круге">Осталось в круге: <strong id="qDue">0</strong></span>
+        </div>
+        <div class="session-progress-wrap">
+          <div class="session-progress-bar">
+            <div class="session-progress-fill" id="sessionProgressFill"></div>
+          </div>
+          <span class="muted" id="sessionDoneText">Выучено в сессии: 0</span>
+        </div>
+      </div>
+
+      <!-- Active Flashcard -->
+      <div id="studyCardContainer" class="flashcard-stage">
+        <article class="flashcard" id="flashcard">
+          <div class="card-top-meta">
+            <div class="card-badges" id="cardBadges"></div>
+            <div class="card-number" id="cardNumber">№1</div>
+          </div>
+
+          <div class="card-question-wrap">
+            <div class="card-question" id="cardQuestion">Вопрос...</div>
+          </div>
+
+          <!-- Optional hint before revealing -->
+          <div class="hint-area" id="hintArea">
+            <button class="btn-link" id="btnToggleHint">Показать подсказку <kbd>H</kbd></button>
+            <div class="hint-box hidden" id="hintBox"></div>
+          </div>
+
+          <!-- Back (Answer) -->
+          <div class="card-answer-section hidden" id="cardAnswerSection">
+            <div class="answer-divider"><span>Правильный ответ</span></div>
+            <div class="card-answer" id="cardAnswer">Ответ</div>
+            <div class="card-formula hidden" id="cardFormula"></div>
+            <div class="card-note hidden" id="cardNote"></div>
+            <div class="card-mnemonic" id="cardMnemonic"></div>
+            <div class="card-source" id="cardSource"></div>
+          </div>
+        </article>
+
+        <!-- Reveal Button -->
+        <div class="study-action-bar" id="revealBar">
+          <button class="btn btn-primary btn-xl" id="btnShowAnswer">
+            Показать ответ <kbd>Пробел</kbd>
+          </button>
+        </div>
+
+        <!-- 2 Traffic-Police Rating Buttons -->
+        <div class="rating-bar rating-bar-two hidden" id="ratingBar">
+          <button class="rate-btn rate-no" data-rating="no">
+            <span class="rate-key">1 / ←</span>
+            <span class="rate-name">❌ Не выучил</span>
+            <span class="rate-int" id="intNo">в конец круга</span>
+          </button>
+          <button class="rate-btn rate-yes" data-rating="yes">
+            <span class="rate-key">2 / → / Пробел</span>
+            <span class="rate-name">✅ Выучил</span>
+            <span class="rate-int" id="intYes">засчитать</span>
+          </button>
+        </div>
+
+        <div class="shortcuts-hint">
+          Клавиши: <kbd>Пробел</kbd> открыть ответ · <kbd>2</kbd> / <kbd>→</kbd> / <kbd>Пробел</kbd> выучил · <kbd>1</kbd> / <kbd>←</kbd> не выучил · <kbd>H</kbd> подсказка · <kbd>U</kbd> отмена
+        </div>
+      </div>
+
+      <!-- Empty / Finished Deck State -->
+      <div id="studyFinished" class="finished-card hidden">
+        <div class="finished-icon">🎯</div>
+        <h2>Билет полностью выучен!</h2>
+        <p id="finishedSummary">Все карточки пройдены.</p>
+        <div class="finished-actions">
+          <button class="btn btn-primary" id="btnCramDeck">Пройти весь блок заново</button>
+          <button class="btn btn-secondary" id="btnGoDecksFromFinish">К списку билетов</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: EXAM SIMULATOR 40/140 ==================== -->
+    <section id="view-quiz" class="view">
+      <!-- Setup Screen -->
+      <div id="quizSetup" class="quiz-setup-card">
+        <div class="hero-kicker">Симулятор реального теста</div>
+        <h2>Тренировочный вариант</h2>
+        <p class="muted">
+          На реальном тесте выпадает 40 случайных вопросов из 140. Выбери параметры и проверь себя — ошибки можно одной кнопкой отправить в Anki на повтор.
+        </p>
+
+        <div class="quiz-form-grid">
+          <div class="form-group">
+            <label for="quizDeckSelect">Откуда брать вопросы</label>
+            <select id="quizDeckSelect" class="select-input">
+              <option value="all">Все 140 вопросов (как на реальном тесте)</option>
+              <option value="proportional">Все 7 лекций равномерно (пропорционально)</option>
+              <option value="calc">Только расчёты и формулы (15)</option>
+              <option value="lab">Вопросы из лаб и правки (13)</option>
+              <option value="hard">Только мои ошибки и сложные</option>
+              <option value="block-1">Блок 1: Лекция 1 (1–20)</option>
+              <option value="block-2">Блок 2: Лекция 2 (21–40)</option>
+              <option value="block-3">Блок 3: Лекция 3 (41–60)</option>
+              <option value="block-4">Блок 4: Лекция 4 (61–80)</option>
+              <option value="block-5">Блок 5: Лекция 5 (81–100)</option>
+              <option value="block-6">Блок 6: Лекция 6 (101–120)</option>
+              <option value="block-7">Блок 7: Лекция 7 (121–140)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="quizCountSelect">Количество вопросов</label>
+            <select id="quizCountSelect" class="select-input">
+              <option value="40" selected>40 вопросов (формат экзамена)</option>
+              <option value="20">20 вопросов (быстрый прогон)</option>
+              <option value="10">10 вопросов (разминка)</option>
+              <option value="140">Все доступные из колоды</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="quizInstantFeedback">Проверка ответов</label>
+            <select id="quizInstantFeedback" class="select-input">
+              <option value="instant" selected>Сразу после каждого ответа (удобно учиться)</option>
+              <option value="exam">В конце теста (боевой режим)</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-lg" id="btnStartQuiz">Начать тест</button>
+      </div>
+
+      <!-- Active Quiz Screen -->
+      <div id="quizActive" class="hidden">
+        <div class="quiz-topbar">
+          <div class="quiz-progress-info">
+            <span id="quizCounter">Вопрос 1 из 40</span>
+            <span class="quiz-timer" id="quizTimer">00:00</span>
+          </div>
+          <div class="quiz-topbar-right">
+            <span class="quiz-score-live" id="quizLiveScore">Верно: 0</span>
+            <button class="btn btn-ghost btn-sm" id="btnQuitQuiz">Завершить</button>
+          </div>
+        </div>
+        <div class="session-progress-bar quiz-pbar">
+          <div class="session-progress-fill" id="quizProgressFill"></div>
+        </div>
+
+        <article class="quiz-card">
+          <div class="card-top-meta">
+            <div class="card-badges" id="quizBadges"></div>
+            <div class="card-number" id="quizCardNum">№1</div>
+          </div>
+          <div class="card-question quiz-q-text" id="quizQuestionText"></div>
+          <div class="quiz-options" id="quizOptions"></div>
+          <div class="quiz-feedback hidden" id="quizFeedback"></div>
+          <div class="quiz-next-wrap hidden" id="quizNextWrap">
+            <button class="btn btn-primary btn-lg" id="btnQuizNext">Следующий вопрос <kbd>Enter</kbd></button>
+          </div>
+        </article>
+      </div>
+
+      <!-- Results Screen -->
+      <div id="quizResults" class="hidden">
+        <div class="results-hero">
+          <div class="results-score-big" id="resScoreBig">0 / 40</div>
+          <div class="results-pct" id="resPct">0% · Время: 00:00</div>
+          <div class="results-verdict" id="resVerdict"></div>
+          <div class="results-actions">
+            <button class="btn btn-primary" id="btnSendMistakesAnki">Отправить ошибки в «Не выучил» и проработать</button>
+            <button class="btn btn-secondary" id="btnRestartQuiz">Пройти ещё раз</button>
+          </div>
+        </div>
+
+        <div class="results-blocks" id="resByBlock"></div>
+        <div class="results-mistakes" id="resMistakesList"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: CHEATSHEET / BROWSE ==================== -->
+    <section id="view-browse" class="view">
+      <div class="browse-subtabs">
+        <button class="subtab active" data-subtab="all140">Все 140 ответов</button>
+        <button class="subtab" data-subtab="confusables">Не перепутать (15 пар)</button>
+        <button class="subtab" data-subtab="formulas">Все 15 формул</button>
+      </div>
+
+      <!-- Subtab: All 140 -->
+      <div id="subtab-all140" class="subtab-panel active">
+        <div class="browse-toolbar">
+          <input type="search" id="browseSearch" class="search-input" placeholder="Поиск по номеру, термину, формуле или лекции (напр. 111, RFC, Kafka)..." />
+          <select id="browseBlockFilter" class="select-input compact">
+            <option value="all">Все блоки (1–140)</option>
+            <option value="1">Лекция 1 (1–20)</option>
+            <option value="2">Лекция 2 (21–40)</option>
+            <option value="3">Лекция 3 (41–60)</option>
+            <option value="4">Лекция 4 (61–80)</option>
+            <option value="5">Лекция 5 (81–100)</option>
+            <option value="6">Лекция 6 (101–120)</option>
+            <option value="7">Лекция 7 (121–140)</option>
+          </select>
+          <select id="browseTagFilter" class="select-input compact">
+            <option value="all">Любой тип</option>
+            <option value="calc">Только расчёты (15)</option>
+            <option value="lab">Вопросы из лаб</option>
+            <option value="fixed">С важными правками</option>
+            <option value="hard">Мои ошибки / сложные</option>
+          </select>
+          <label class="toggle-chip">
+            <input type="checkbox" id="chkHideAnswers" />
+            <span>Скрыть ответы</span>
+          </label>
+        </div>
+        <div class="browse-count muted" id="browseCount">Показано 140 из 140</div>
+        <div class="browse-list" id="browseList"></div>
+      </div>
+
+      <!-- Subtab: Confusables -->
+      <div id="subtab-confusables" class="subtab-panel">
+        <div class="confusables-grid" id="confusablesGrid"></div>
+      </div>
+
+      <!-- Subtab: Formulas -->
+      <div id="subtab-formulas" class="subtab-panel">
+        <div class="formulas-list" id="formulasList"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
